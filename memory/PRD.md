@@ -37,9 +37,10 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
 - Search by city, state, or parish name
 - Location detail view with address, website link, directions
 
-### 3. Admin Management ✅ COMPLETE (January 21, 2026)
+### 3. Admin Management ✅ COMPLETE (January 21, 2026, verified June 3, 2025)
 - **JWT Authentication** - Secure admin login with token-based auth
   - Username: `admin` / Password: `changeme`
+  - Login functionality verified working (June 3, 2025)
 - **Admin Dashboard** - Overview with stats and quick actions
   - Total locations count
   - Pending suggestions count

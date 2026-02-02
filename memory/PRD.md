@@ -41,6 +41,7 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
 - **JWT Authentication** - Secure admin login with token-based auth
   - Username: `admin` / Password: `changeme`
   - Login functionality verified working (June 3, 2025)
+  - **Production deployment fix (Feb 2, 2026):** Added fallback to relative URLs for all API calls to fix "Load failed" / "string pattern" errors in production deployments
 - **Admin Dashboard** - Overview with stats and quick actions
   - Total locations count
   - Pending suggestions count

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import SEO from '../../components/SEO';
 import './Prayers.css';
 
-const API = process.env.REACT_APP_BACKEND_URL;
+const API = process.env.REACT_APP_BACKEND_URL || '';
 
 const DevotionsPage = () => {
   const [data, setData] = useState(null);

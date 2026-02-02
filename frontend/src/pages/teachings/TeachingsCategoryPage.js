@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import SEO from '../../components/SEO';
 import './Teachings.css';
 
-const API = process.env.REACT_APP_BACKEND_URL;
+const API = process.env.REACT_APP_BACKEND_URL || '';
 
 const TeachingsCategoryPage = () => {
   const { categoryId } = useParams();

@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import SEO from '../components/SEO';
 import './MassMap.css';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 // Fix Leaflet default marker icons

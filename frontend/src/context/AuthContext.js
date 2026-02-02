@@ -9,7 +9,8 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const API = process.env.REACT_APP_BACKEND_URL;
+  // Use relative URL as fallback for production deployments
+  const API = process.env.REACT_APP_BACKEND_URL || '';
 
   useEffect(() => {
     const verifyToken = async () => {

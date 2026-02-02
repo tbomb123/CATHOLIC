@@ -631,7 +631,7 @@ async def send_suggestion_notification(suggestion: dict):
         </ul>
         <p><strong>Reason/Notes:</strong> {suggestion.get('reason', 'No reason provided')}</p>
         <hr>
-        <p><a href="{os.environ.get('REACT_APP_BACKEND_URL', '')}/admin/suggestions">Review in Admin Panel</a></p>
+        <p><a href="{os.environ.get('APP_URL', 'https://catholicvoicesandprayers.com')}/admin/suggestions">Review in Admin Panel</a></p>
         """
         
         params = {

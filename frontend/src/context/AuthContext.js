@@ -39,22 +39,33 @@ export const AuthProvider = ({ children }) => {
   }, [token, API]);
 
   const login = async (username, password) => {
-    const response = await fetch(`${API}/api/admin/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
+    try {
+      const response = await fetch(`${API}/api/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Login failed');
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Login failed');
+      }
+
+      const data = await response.json();
+      localStorage.setItem('adminToken', data.access_token);
+      setToken(data.access_token);
+      setIsAuthenticated(true);
+      return data;
+    } catch (error) {
+      // Provide more helpful error messages for network issues
+      if (error.name === 'TypeError' && error.message === 'Load failed') {
+        throw new Error('Network error: Please check your internet connection or try disabling ad blockers/privacy extensions.');
+      }
+      if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+        throw new Error('Connection failed: Unable to reach the server. Please try again.');
+      }
+      throw error;
     }
-
-    const data = await response.json();
-    localStorage.setItem('adminToken', data.access_token);
-    setToken(data.access_token);
-    setIsAuthenticated(true);
-    return data;
   };
 
   const logout = () => {

@@ -4,13 +4,23 @@ const AuthContext = createContext(null);
 
 export const useAuth = () => useContext(AuthContext);
 
+// Get a safe API base URL - handles undefined, "undefined" string, and empty values
+const getApiBaseUrl = () => {
+  const envUrl = process.env.REACT_APP_BACKEND_URL;
+  // Return empty string (relative URL) if env var is missing, undefined, or "undefined" string
+  if (!envUrl || envUrl === 'undefined' || envUrl === 'null') {
+    return '';
+  }
+  // Remove trailing slash if present
+  return envUrl.replace(/\/$/, '');
+};
+
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => localStorage.getItem('adminToken'));
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Use relative URL as fallback for production deployments
-  const API = process.env.REACT_APP_BACKEND_URL || '';
+  const API = getApiBaseUrl();
 
   useEffect(() => {
     const verifyToken = async () => {
@@ -41,7 +51,9 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (username, password) => {
     try {
-      const response = await fetch(`${API}/api/admin/login`, {
+      const loginUrl = `${API}/api/admin/login`;
+      
+      const response = await fetch(loginUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password })
@@ -59,11 +71,13 @@ export const AuthProvider = ({ children }) => {
       return data;
     } catch (error) {
       // Provide more helpful error messages for network issues
-      if (error.name === 'TypeError' && error.message === 'Load failed') {
-        throw new Error('Network error: Please check your internet connection or try disabling ad blockers/privacy extensions.');
-      }
-      if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
-        throw new Error('Connection failed: Unable to reach the server. Please try again.');
+      if (error.name === 'TypeError') {
+        if (error.message === 'Load failed' || error.message.includes('pattern')) {
+          throw new Error('Connection error: Unable to reach the server. Please try refreshing the page.');
+        }
+        if (error.message === 'Failed to fetch') {
+          throw new Error('Connection failed: Unable to reach the server. Please try again.');
+        }
       }
       throw error;
     }

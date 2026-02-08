@@ -2477,6 +2477,189 @@ async def admin_bulk_upload_mass_times(
         logger.error(f"Bulk upload error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
 
+
+# Canonical status mapping for ingestion
+CANONICAL_STATUS_MAP = {
+    'Diocesan': 'In Full Communion',
+    'FSSP': 'In Full Communion',
+    'ICKSP': 'In Full Communion',
+    'Eastern Catholic': 'In Full Communion',
+    'Ordinariate': 'In Full Communion',
+    'SSPX': 'Canonically Irregular'
+}
+
+VALID_AFFILIATIONS = ['Diocesan', 'FSSP', 'ICKSP', 'SSPX', 'Eastern Catholic', 'Ordinariate']
+
+
+def normalize_affiliation(affiliation: str) -> str:
+    """Normalize affiliation to valid values"""
+    if not affiliation:
+        return 'Diocesan'
+    
+    aff_upper = affiliation.upper().strip()
+    
+    for valid in VALID_AFFILIATIONS:
+        if valid.upper() == aff_upper:
+            return valid
+    
+    if 'SSPX' in aff_upper or 'PIUS X' in aff_upper:
+        return 'SSPX'
+    if 'FSSP' in aff_upper or 'PETER' in aff_upper:
+        return 'FSSP'
+    if 'ICKSP' in aff_upper or 'CHRIST THE KING' in aff_upper:
+        return 'ICKSP'
+    if 'EASTERN' in aff_upper or 'BYZANTINE' in aff_upper or 'MELKITE' in aff_upper or 'MARONITE' in aff_upper or 'UKRAINIAN' in aff_upper or 'CHALDEAN' in aff_upper:
+        return 'Eastern Catholic'
+    if 'ORDINARIATE' in aff_upper or 'ANGLICAN' in aff_upper:
+        return 'Ordinariate'
+    
+    return 'Diocesan'
+
+
+def infer_location_type(name: str) -> str:
+    """Infer location type from name"""
+    name_lower = name.lower()
+    if 'chapel' in name_lower:
+        return 'Chapel'
+    if 'priory' in name_lower:
+        return 'Priory'
+    if 'mission' in name_lower:
+        return 'Mission'
+    if 'academy' in name_lower or 'novitiate' in name_lower or 'monastery' in name_lower or 'seminary' in name_lower:
+        return 'Religious House'
+    return 'Church'
+
+
+def normalize_website(website: str, affiliation: str) -> str:
+    """Normalize website URL"""
+    if not website:
+        if affiliation == 'SSPX':
+            return 'https://fsspx.today'
+        return ''
+    
+    website = website.strip()
+    if 'fsspx.today' in website.lower():
+        return 'https://fsspx.today'
+    if website and not website.startswith('http'):
+        website = 'https://' + website
+    return website
+
+
+@api_router.post("/admin/ingest-locations")
+async def admin_ingest_locations(
+    locations: List[dict],
+    admin: dict = Depends(get_current_admin)
+):
+    """
+    Ingest location data with UPDATE/CREATE logic.
+    - UPDATE existing records if match found by name/street/city+state
+    - CREATE new records if no match exists
+    """
+    stats = {
+        'updated': 0,
+        'created': 0,
+        'skipped': 0,
+        'errors': []
+    }
+    
+    for raw in locations:
+        try:
+            name = raw.get('name', '').strip()
+            if not name:
+                stats['skipped'] += 1
+                continue
+            
+            street = raw.get('street', '').strip()
+            city = raw.get('city', '').strip()
+            state = raw.get('state', '').strip().upper()[:2] if raw.get('state') else ''
+            
+            # Find existing location
+            existing = None
+            
+            # Try exact name match
+            existing = await db.mass_locations.find_one({
+                'name': {'$regex': f'^{re.escape(name)}$', '$options': 'i'}
+            })
+            
+            # Try street + city + state match
+            if not existing and street:
+                existing = await db.mass_locations.find_one({
+                    'street': {'$regex': f'^{re.escape(street)}$', '$options': 'i'},
+                    'city': {'$regex': f'^{re.escape(city)}$', '$options': 'i'},
+                    'state': {'$regex': f'^{re.escape(state)}$', '$options': 'i'}
+                })
+            
+            # Normalize affiliation
+            affiliation = normalize_affiliation(raw.get('affiliation', ''))
+            
+            # Build normalized document
+            normalized = {
+                'name': name,
+                'affiliation': affiliation,
+                'canonical_status': CANONICAL_STATUS_MAP.get(affiliation, 'In Full Communion'),
+                'location_type': raw.get('location_type') or infer_location_type(name),
+                'entity_type': raw.get('location_type') or infer_location_type(name),
+                'rite': raw.get('rite', 'Latin (1962)' if affiliation == 'SSPX' else 'Latin'),
+                'street': street,
+                'city': city,
+                'state': state,
+                'zip_code': raw.get('zip', raw.get('zip_code', '')).strip(),
+                'country': raw.get('country', 'USA').strip(),
+                'phone': raw.get('phone', '').strip() if raw.get('phone') else None,
+                'website_url': normalize_website(raw.get('website', raw.get('website_url', '')), affiliation),
+                'mass_schedule': raw.get('mass_times', raw.get('mass_schedule', '')).strip() if raw.get('mass_times') or raw.get('mass_schedule') else None,
+                'notes': raw.get('notes', '').strip() if raw.get('notes') else None,
+                'latitude': raw.get('latitude'),
+                'longitude': raw.get('longitude'),
+                'verification_status': raw.get('verification_status', 'Verified'),
+                'updated_at': datetime.now(timezone.utc).isoformat(),
+                'updated_by': admin['username']
+            }
+            
+            if existing:
+                # UPDATE - only fill in missing/empty fields
+                update_fields = {}
+                for key, value in normalized.items():
+                    if key in ['_id', 'id', 'location_id', 'created_at']:
+                        continue
+                    existing_value = existing.get(key)
+                    # Update if new value exists and old is empty/None
+                    if value and (not existing_value or existing_value in ['', None, 'Unknown']):
+                        update_fields[key] = value
+                    # Always update these fields
+                    elif key in ['canonical_status', 'updated_at', 'updated_by']:
+                        update_fields[key] = value
+                
+                if update_fields:
+                    await db.mass_locations.update_one(
+                        {'_id': existing['_id']},
+                        {'$set': update_fields}
+                    )
+                    stats['updated'] += 1
+                else:
+                    stats['skipped'] += 1
+            else:
+                # CREATE new record
+                normalized['id'] = str(uuid.uuid4())
+                normalized['location_id'] = normalized['id']
+                normalized['created_at'] = datetime.now(timezone.utc).isoformat()
+                normalized['exclude_flag'] = False
+                normalized['source'] = 'ingestion'
+                
+                await db.mass_locations.insert_one(normalized)
+                stats['created'] += 1
+                
+        except Exception as e:
+            stats['errors'].append(f"{raw.get('name', 'Unknown')}: {str(e)}")
+    
+    logger.info(f"Admin {admin['username']} ingested locations: {stats['created']} created, {stats['updated']} updated")
+    
+    return {
+        "message": f"Ingestion complete",
+        "stats": stats
+    }
+
+
 # ===================================
 # USER SUGGESTION ENDPOINTS
 # ===================================

@@ -540,13 +540,26 @@ def content_helper(video, prayer=None) -> dict:
     }
 
 def mass_location_helper(loc) -> dict:
+    # Map affiliation to canonical status
+    canonical_status_map = {
+        'Diocesan': 'In Full Communion',
+        'FSSP': 'In Full Communion',
+        'ICKSP': 'In Full Communion',
+        'Eastern Catholic': 'In Full Communion',
+        'Ordinariate': 'In Full Communion',
+        'SSPX': 'Canonically Irregular'
+    }
+    affiliation = loc["affiliation"]
+    
     return {
         "id": str(loc.get("_id", loc.get("id", ""))),
         "location_id": loc.get("location_id", str(loc.get("_id", ""))),
         "name": loc["name"],
         "entity_type": loc.get("entity_type", "Parish"),
+        "location_type": loc.get("location_type", loc.get("entity_type", "Church")),
         "jurisdiction": loc.get("jurisdiction", "Diocese"),
-        "affiliation": loc["affiliation"],
+        "affiliation": affiliation,
+        "canonical_status": loc.get("canonical_status", canonical_status_map.get(affiliation, "In Full Communion")),
         "rite": loc.get("rite", "Latin"),
         "use_or_liturgy": loc.get("use_or_liturgy", "1962 Roman Missal"),
         "street": loc.get("street", ""),
@@ -561,6 +574,7 @@ def mass_location_helper(loc) -> dict:
         "website_url": loc.get("website_url"),
         "phone": loc.get("phone"),
         "notes": loc.get("notes"),
+        "verification_status": loc.get("verification_status", "Verified"),
         "distance_miles": loc.get("distance_miles")
     }
 

@@ -640,7 +640,7 @@ const MassMap = () => {
                     onClick={() => setActiveAffiliation(aff)}
                   >
                     <span className="chip-dot" style={{ backgroundColor: getMarkerColor(aff) }} />
-                    {aff}
+                    {aff === 'SSPX' ? 'SSPX (Irregular Canonical Status)' : aff}
                     {stats?.by_affiliation[aff] && <span className="chip-count">({stats.by_affiliation[aff]})</span>}
                   </button>
                 ))}

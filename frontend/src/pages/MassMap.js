@@ -1021,6 +1021,11 @@ const MassMap = () => {
               It includes Diocesan Traditional Latin Mass communities, FSSP and ICKSP parishes, 
               Ordinariate communities, SSPX chapels, and all Eastern Catholic parishes.
             </p>
+            <div className="sspx-disclaimer">
+              <strong>SSPX Notice:</strong> Locations served by the Society of Saint Pius X (SSPX) are included 
+              due to the validity of their sacraments. The Society currently holds an irregular canonical status 
+              within the Catholic Church.
+            </div>
             <p>
               This directory does not include sedevacantist groups. All listings are reviewed for 
               Catholic sacramental validity.

@@ -11,8 +11,8 @@ const getApiBaseUrl = () => {
   if (!envUrl || envUrl === 'undefined' || envUrl === 'null') {
     return '';
   }
-  // Remove trailing slash if present
-  return envUrl.replace(/\/$/, '');
+  // Remove trailing slash if present and ensure clean URL
+  return envUrl.trim().replace(/\/$/, '');
 };
 
 export const AuthProvider = ({ children }) => {
@@ -51,32 +51,61 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (username, password) => {
     try {
-      const loginUrl = `${API}/api/admin/login`;
+      // Build the login URL - use relative path if API is empty
+      const loginUrl = API ? `${API}/api/admin/login` : '/api/admin/login';
+      
+      // Validate username and password are not empty
+      if (!username || !password) {
+        throw new Error('Username and password are required');
+      }
       
       const response = await fetch(loginUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ 
+          username: username.trim(), 
+          password: password 
+        })
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || 'Login failed');
+        let errorMessage = 'Login failed';
+        try {
+          const error = await response.json();
+          errorMessage = error.detail || errorMessage;
+        } catch (e) {
+          // Response wasn't JSON
+          errorMessage = `Login failed with status ${response.status}`;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
-      localStorage.setItem('adminToken', data.access_token);
-      setToken(data.access_token);
+      const accessToken = data.access_token || data.token;
+      
+      if (!accessToken) {
+        throw new Error('No access token received from server');
+      }
+      
+      localStorage.setItem('adminToken', accessToken);
+      setToken(accessToken);
       setIsAuthenticated(true);
       return data;
     } catch (error) {
+      console.error('Login error:', error);
+      
       // Provide more helpful error messages for network issues
       if (error.name === 'TypeError') {
-        if (error.message === 'Load failed' || error.message.includes('pattern')) {
-          throw new Error('Connection error: Unable to reach the server. Please try refreshing the page.');
+        // Safari-specific error
+        if (error.message.includes('pattern') || error.message === 'Load failed') {
+          throw new Error('Connection error: Please check your internet connection and try again.');
         }
+        // General fetch failure
         if (error.message === 'Failed to fetch') {
-          throw new Error('Connection failed: Unable to reach the server. Please try again.');
+          throw new Error('Unable to connect to server. Please try again.');
         }
       }
       throw error;

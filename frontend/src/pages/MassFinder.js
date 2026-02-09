@@ -1134,7 +1134,7 @@ const MassFinder = () => {
                     {/* Reliability Indicator */}
                     <div className="reliability-indicator">
                       {(() => {
-                        const rel = getReliability(selectedLocation.location_type || selectedLocation.entity_type);
+                        const rel = getReliability(selectedLocation);
                         return (
                           <>
                             <span className={`reliability-badge reliability-${rel.level.toLowerCase()}`}>

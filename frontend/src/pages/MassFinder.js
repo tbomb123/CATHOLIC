@@ -166,6 +166,20 @@ const MassFinder = () => {
     description: '',
     user_email: ''
   });
+  
+  // Mass Times Verification state
+  const [showTimesModal, setShowTimesModal] = useState(false);
+  const [timesModalMode, setTimesModalMode] = useState('confirm'); // 'confirm' or 'suggest'
+  const [timesSubmitting, setTimesSubmitting] = useState(false);
+  const [timesSuccess, setTimesSuccess] = useState(false);
+  const [timesError, setTimesError] = useState('');
+  const [timesForm, setTimesForm] = useState({
+    confirmed_accurate: true,
+    user_notes: '',
+    proposed_times: '',
+    user_email: '',
+    user_name: ''
+  });
 
   useEffect(() => {
     fetchFilters();

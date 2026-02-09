@@ -551,6 +551,20 @@ def mass_location_helper(loc) -> dict:
     }
     affiliation = loc["affiliation"]
     
+    # Get times verification data
+    times_verification = loc.get("times_verification", {})
+    confidence_score = times_verification.get("confidence_score", 0)
+    
+    # Calculate confidence level
+    if confidence_score >= 80:
+        times_confidence = "High"
+    elif confidence_score >= 50:
+        times_confidence = "Medium"
+    elif confidence_score >= 20:
+        times_confidence = "Low"
+    else:
+        times_confidence = "Unverified"
+    
     return {
         "id": str(loc.get("_id", loc.get("id", ""))),
         "location_id": loc.get("location_id", str(loc.get("_id", ""))),
@@ -575,7 +589,15 @@ def mass_location_helper(loc) -> dict:
         "phone": loc.get("phone"),
         "notes": loc.get("notes"),
         "verification_status": loc.get("verification_status", "Verified"),
-        "distance_miles": loc.get("distance_miles")
+        "distance_miles": loc.get("distance_miles"),
+        # Times verification data
+        "times_verification": {
+            "confirmation_count": times_verification.get("confirmation_count", 0),
+            "last_confirmed": times_verification.get("last_confirmed"),
+            "confidence_score": confidence_score,
+            "confidence_level": times_confidence,
+            "update_requests": times_verification.get("update_requests", 0)
+        }
     }
 
 # Sedevacantist groups to exclude (non-negotiable)

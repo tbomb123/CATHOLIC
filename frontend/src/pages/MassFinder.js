@@ -679,7 +679,7 @@ const MassFinder = () => {
     
     if (activeReliability) {
       filtered = filtered.filter(loc => {
-        const rel = getReliability(loc.location_type || loc.entity_type);
+        const rel = getReliability(loc);
         return rel.level === activeReliability;
       });
     }
@@ -697,8 +697,8 @@ const MassFinder = () => {
         case 'name':
           return a.name.localeCompare(b.name);
         case 'reliability':
-          const relA = getReliability(a.location_type || a.entity_type).level;
-          const relB = getReliability(b.location_type || b.entity_type).level;
+          const relA = getReliability(a).level;
+          const relB = getReliability(b).level;
           const order = { 'High': 0, 'Medium': 1, 'Low': 2 };
           return order[relA] - order[relB];
         default:

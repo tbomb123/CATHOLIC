@@ -38,6 +38,10 @@ const AboutMassFinder = () => {
               this directory provides a comprehensive resource for finding Catholic Mass across North America.
             </p>
             <p>
+              The Reverent Catholic Mass Finder includes both Latin and Eastern Catholic churches, 
+              reflecting the full liturgical life of the Catholic Church.
+            </p>
+            <p>
               We believe that the way we worship matters deeply to our faith. Our goal is to connect Catholics 
               with communities where they can encounter the sacred mysteries in an atmosphere of prayerful reverence.
             </p>

@@ -517,7 +517,13 @@ const MassFinder = () => {
 
   // Filter and sort locations
   const displayedLocations = useMemo(() => {
-    let filtered = locations;
+    // First filter out locations without valid coordinates
+    let filtered = locations.filter(loc => 
+      loc.latitude != null && 
+      loc.longitude != null && 
+      !isNaN(loc.latitude) && 
+      !isNaN(loc.longitude)
+    );
     
     if (showFavoritesOnly) {
       filtered = filtered.filter(loc => favorites.includes(loc.id));

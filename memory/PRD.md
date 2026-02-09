@@ -280,6 +280,12 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
   - `GET /api/mass-locations/{id}/verification-status` - Get verification status
   - Confidence badges (High/Medium/Low/Unverified)
   - "Confirm These Times" and "Suggest Correction" buttons in detail view
+- [x] **High-Reliability Texas SSPX Locations** (February 9, 2026)
+  - Saint Francis of Assisi Mission (Austin, TX) - HIGH reliability, LOCKED
+  - Saint Joseph's Church (San Antonio, TX) - HIGH reliability, LOCKED
+  - Implemented `reliability_locked` flag to prevent auto-downgrade
+  - Updated text search index for name, city, state, tags
+  - Geo proximity search verified for both locations
 
 ## Future Tasks (Backlog)
 1. **P2**: Configure Resend API for email notifications (requires API key)

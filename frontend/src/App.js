@@ -93,7 +93,9 @@ function AppContent() {
                 <Route path="/saints-archive" element={<SaintsArchive />} />
                 <Route path="/saints/:id" element={<DailySaint />} />
                 {/* Other Pages */}
-                <Route path="/mass-map" element={<MassMap />} />
+                <Route path="/mass-map" element={<MassFinder />} />
+                <Route path="/mass-finder" element={<MassFinder />} />
+                <Route path="/about-mass-finder" element={<AboutMassFinder />} />
                 <Route path="/sspx-explained" element={<SspxExplained />} />
                 <Route path="/store" element={<Store />} />
                 <Route path="/about" element={<About />} />

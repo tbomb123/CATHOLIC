@@ -1788,7 +1788,7 @@ async def get_mass_locations(
     affiliation: Optional[str] = None,
     rite: Optional[str] = None,
     state: Optional[str] = None,
-    limit: int = 500
+    limit: int = 1000
 ):
     """Get all Mass locations with optional filters"""
     query = {"exclude_flag": {"$ne": True}}

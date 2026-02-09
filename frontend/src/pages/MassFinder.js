@@ -1705,6 +1705,157 @@ const MassFinder = () => {
           </div>
         </div>
       )}
+
+      {/* Mass Times Verification Modal */}
+      {showTimesModal && selectedLocation && (
+        <div className="modal-overlay" onClick={closeTimesModal} data-testid="times-verification-modal">
+          <div className="modal-content modal-sm" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{timesModalMode === 'confirm' ? 'Confirm Mass Times' : 'Suggest Updated Times'}</h3>
+              <button className="modal-close-btn" onClick={closeTimesModal}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="report-location-info">
+              <strong>{selectedLocation.name}</strong>
+              <span>{selectedLocation.city}, {selectedLocation.state}</span>
+            </div>
+
+            {timesSuccess ? (
+              <div className="modal-success">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+                <h4>Thank You!</h4>
+                <p>
+                  {timesModalMode === 'confirm' 
+                    ? 'Your confirmation helps others trust this information!' 
+                    : 'Your suggestion has been submitted for review.'}
+                </p>
+                <button className="btn-primary" onClick={closeTimesModal}>Close</button>
+              </div>
+            ) : timesModalMode === 'confirm' ? (
+              <form onSubmit={submitTimesConfirmation} className="modal-form">
+                {timesError && (
+                  <div className="form-error">{timesError}</div>
+                )}
+
+                {selectedLocation.mass_schedule && (
+                  <div className="current-times-display">
+                    <label>Current Listed Times:</label>
+                    <p className="times-text">{selectedLocation.mass_schedule}</p>
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      name="confirmed_accurate"
+                      checked={timesForm.confirmed_accurate}
+                      onChange={handleTimesFormChange}
+                    />
+                    <span>Yes, these times are accurate</span>
+                  </label>
+                </div>
+
+                <div className="form-group">
+                  <label>Additional notes (optional)</label>
+                  <textarea
+                    name="user_notes"
+                    value={timesForm.user_notes}
+                    onChange={handleTimesFormChange}
+                    rows="2"
+                    placeholder="e.g., Confession available 30 min before Mass"
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <button type="button" className="btn-secondary" onClick={closeTimesModal}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-primary" disabled={timesSubmitting}>
+                    {timesSubmitting ? 'Submitting...' : 'Confirm Times'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={submitTimesSuggestion} className="modal-form">
+                {timesError && (
+                  <div className="form-error">{timesError}</div>
+                )}
+
+                {selectedLocation.mass_schedule && (
+                  <div className="current-times-display">
+                    <label>Current Listed Times:</label>
+                    <p className="times-text">{selectedLocation.mass_schedule}</p>
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label>Correct Mass Times *</label>
+                  <textarea
+                    name="proposed_times"
+                    value={timesForm.proposed_times}
+                    onChange={handleTimesFormChange}
+                    required
+                    rows="3"
+                    placeholder="e.g., Sunday: 10 AM High Mass, 12 PM Low Mass; Weekdays: 7 AM"
+                  />
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Your Name</label>
+                    <input
+                      type="text"
+                      name="user_name"
+                      value={timesForm.user_name}
+                      onChange={handleTimesFormChange}
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Email *</label>
+                    <input
+                      type="email"
+                      name="user_email"
+                      value={timesForm.user_email}
+                      onChange={handleTimesFormChange}
+                      required
+                      placeholder="For follow-up if needed"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Additional notes (optional)</label>
+                  <textarea
+                    name="user_notes"
+                    value={timesForm.user_notes}
+                    onChange={handleTimesFormChange}
+                    rows="2"
+                    placeholder="e.g., Times changed after new pastor arrived"
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <button type="button" className="btn-secondary" onClick={closeTimesModal}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-primary" disabled={timesSubmitting}>
+                    {timesSubmitting ? 'Submitting...' : 'Submit Suggestion'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

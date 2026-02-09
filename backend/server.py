@@ -2089,12 +2089,25 @@ async def suggest_mass_times_update(location_id: str, update: MassTimesUpdate):
 @api_router.get("/mass-locations/{location_id}/verification-status")
 async def get_verification_status(location_id: str):
     """Get the verification status for a location's Mass times."""
-    location = await db.mass_locations.find_one({
-        "$or": [
-            {"id": location_id},
-            {"location_id": location_id}
-        ]
-    })
+    from bson import ObjectId
+    
+    # Find the location - try multiple ID formats
+    location = None
+    
+    # First try as ObjectId
+    try:
+        location = await db.mass_locations.find_one({"_id": ObjectId(location_id)})
+    except:
+        pass
+    
+    # If not found, try other fields
+    if not location:
+        location = await db.mass_locations.find_one({
+            "$or": [
+                {"id": location_id},
+                {"location_id": location_id}
+            ]
+        })
     
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")

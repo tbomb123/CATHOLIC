@@ -572,17 +572,39 @@ def mass_location_helper(loc) -> dict:
     else:
         # Calculate from location type
         loc_type = (loc.get("location_type", loc.get("entity_type", "")) or "").lower()
+        # Eastern Catholic terminology mapping
         if 'parish' in loc_type or 'priory' in loc_type or 'church' in loc_type:
+            reliability_level = 'High'
+        elif 'cathedral' in loc_type or 'proto-cathedral' in loc_type:
+            reliability_level = 'High'
+        elif 'monastery' in loc_type or 'skete' in loc_type:
             reliability_level = 'High'
         elif 'chapel' in loc_type:
             reliability_level = 'Medium'
         elif 'mission' in loc_type:
-            reliability_level = 'Low'
+            # Check if it has regular weekly liturgy
+            schedule = (loc.get("mass_schedule") or "").lower()
+            if 'sunday' in schedule or 'weekly' in schedule or 'every' in schedule:
+                reliability_level = 'High'
+            else:
+                reliability_level = 'Medium'
         else:
             reliability_level = 'Medium'
-        # Override: If reliability is explicitly set and locked, use it
+        # Override: If reliability is explicitly set, use it
         if loc.get("reliability"):
             reliability_level = loc.get("reliability")
+    
+    # Determine liturgy type based on rite
+    rite = loc.get("rite", "Latin")
+    if rite in ["Byzantine", "Byzantine Rite"]:
+        liturgy_type = "Divine Liturgy (Byzantine Rite)"
+        default_use = "Divine Liturgy of St. John Chrysostom"
+    elif rite == "Latin":
+        liturgy_type = "Latin Mass"
+        default_use = "1962 Roman Missal"
+    else:
+        liturgy_type = loc.get("liturgy_type", "Divine Liturgy")
+        default_use = loc.get("use_or_liturgy", "")
     
     return {
         "id": str(loc.get("_id", loc.get("id", ""))),
@@ -592,9 +614,11 @@ def mass_location_helper(loc) -> dict:
         "location_type": loc.get("location_type", loc.get("entity_type", "Church")),
         "jurisdiction": loc.get("jurisdiction", "Diocese"),
         "affiliation": affiliation,
+        "particular_church": loc.get("particular_church"),  # e.g., "Ruthenian", "Romanian", "Ukrainian"
         "canonical_status": loc.get("canonical_status", canonical_status_map.get(affiliation, "In Full Communion")),
-        "rite": loc.get("rite", "Latin"),
-        "use_or_liturgy": loc.get("use_or_liturgy", "1962 Roman Missal"),
+        "rite": rite,
+        "liturgy_type": liturgy_type,
+        "use_or_liturgy": loc.get("use_or_liturgy", default_use),
         "street": loc.get("street", ""),
         "city": loc["city"],
         "state": loc["state"],
@@ -606,6 +630,7 @@ def mass_location_helper(loc) -> dict:
         "mass_schedule_url": loc.get("mass_schedule_url"),
         "website_url": loc.get("website_url"),
         "phone": loc.get("phone"),
+        "clergy": loc.get("clergy"),
         "notes": loc.get("notes"),
         "verification_status": loc.get("verification_status", "Verified"),
         "distance_miles": loc.get("distance_miles"),

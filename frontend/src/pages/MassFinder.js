@@ -1293,7 +1293,7 @@ const MassFinder = () => {
                   ) : displayedLocations.length > 0 ? (
                     <div className="results-scroll">
                       {displayedLocations.map((loc) => {
-                        const rel = getReliability(loc.location_type || loc.entity_type);
+                        const rel = getReliability(loc);
                         return (
                           <button key={loc.id} className="result-card" onClick={() => selectLocation(loc)}>
                             <div className="card-indicator" style={{ backgroundColor: getMarkerColor(loc.affiliation) }} />

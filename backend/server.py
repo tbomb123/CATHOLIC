@@ -3335,6 +3335,147 @@ async def get_database_status():
         "by_affiliation": affiliations
     }
 
+@api_router.get("/pending-suggestions")
+async def get_pending_suggestions(secret: str = ""):
+    """
+    View all pending location suggestions without authentication.
+    Requires secret key for access.
+    """
+    SUGGESTIONS_SECRET = "view-suggestions-2026"
+    
+    if secret != SUGGESTIONS_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid secret key")
+    
+    # Get pending suggestions
+    pending = await db.location_suggestions.find(
+        {"status": "pending"}
+    ).sort("created_at", -1).to_list(100)
+    
+    # Get reports/issues
+    reports = await db.location_reports.find(
+        {"status": "pending"}
+    ).sort("created_at", -1).to_list(100) if await db.list_collection_names() else []
+    
+    # Get mass time suggestions
+    time_suggestions = await db.mass_times_suggestions.find(
+        {"status": "pending"}
+    ).sort("created_at", -1).to_list(100) if "mass_times_suggestions" in await db.list_collection_names() else []
+    
+    # Format response
+    formatted_suggestions = []
+    for s in pending:
+        if '_id' in s:
+            del s['_id']
+        formatted_suggestions.append({
+            "id": s.get("id"),
+            "type": s.get("suggestion_type", "new_location"),
+            "name": s.get("name") or s.get("location_name"),
+            "city": s.get("city"),
+            "state": s.get("state"),
+            "submitted_by": s.get("submitter_email") or s.get("user_email"),
+            "submitted_at": s.get("created_at"),
+            "details": s
+        })
+    
+    formatted_reports = []
+    for r in reports if isinstance(reports, list) else []:
+        if '_id' in r:
+            del r['_id']
+        formatted_reports.append({
+            "id": r.get("id"),
+            "location_name": r.get("location_name"),
+            "issue_type": r.get("issue_type"),
+            "description": r.get("description"),
+            "submitted_by": r.get("user_email"),
+            "submitted_at": r.get("created_at")
+        })
+    
+    return {
+        "pending_location_suggestions": len(formatted_suggestions),
+        "pending_reports": len(formatted_reports),
+        "pending_time_suggestions": len(time_suggestions) if isinstance(time_suggestions, list) else 0,
+        "suggestions": formatted_suggestions,
+        "reports": formatted_reports
+    }
+
+@api_router.post("/approve-suggestion/{suggestion_id}")
+async def quick_approve_suggestion(suggestion_id: str, secret: str = ""):
+    """Quick approve a suggestion without full admin login"""
+    APPROVE_SECRET = "approve-suggestion-2026"
+    
+    if secret != APPROVE_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid secret key")
+    
+    suggestion = await db.location_suggestions.find_one({"id": suggestion_id})
+    
+    if not suggestion:
+        raise HTTPException(status_code=404, detail="Suggestion not found")
+    
+    if suggestion.get("suggestion_type") == "new":
+        # Create new location from suggestion
+        import uuid
+        from datetime import datetime, timezone
+        
+        now = datetime.now(timezone.utc).isoformat()
+        new_location = {
+            "id": str(uuid.uuid4()),
+            "location_id": str(uuid.uuid4()),
+            "name": suggestion.get("name"),
+            "affiliation": suggestion.get("affiliation", "Diocesan"),
+            "entity_type": suggestion.get("entity_type", "Parish"),
+            "location_type": suggestion.get("location_type", "Parish"),
+            "canonical_status": "In Full Communion",
+            "rite": suggestion.get("rite", "Latin"),
+            "street": suggestion.get("street", ""),
+            "city": suggestion.get("city"),
+            "state": suggestion.get("state"),
+            "zip_code": suggestion.get("zip_code", ""),
+            "country": suggestion.get("country", "USA"),
+            "latitude": suggestion.get("latitude"),
+            "longitude": suggestion.get("longitude"),
+            "mass_schedule": suggestion.get("mass_schedule", ""),
+            "phone": suggestion.get("phone"),
+            "website_url": suggestion.get("website_url"),
+            "notes": suggestion.get("notes"),
+            "reliability": "Medium",
+            "status": "ACTIVE",
+            "visibility": "PUBLIC",
+            "verified": False,
+            "searchable": True,
+            "exclude_flag": False,
+            "created_at": now,
+            "updated_at": now,
+            "created_by": "user_suggestion"
+        }
+        
+        await db.mass_locations.insert_one(new_location)
+    
+    # Mark suggestion as approved
+    await db.location_suggestions.update_one(
+        {"id": suggestion_id},
+        {"$set": {"status": "approved", "reviewed_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"message": "Suggestion approved", "suggestion_id": suggestion_id}
+
+@api_router.post("/reject-suggestion/{suggestion_id}")
+async def quick_reject_suggestion(suggestion_id: str, secret: str = ""):
+    """Quick reject a suggestion without full admin login"""
+    REJECT_SECRET = "reject-suggestion-2026"
+    
+    if secret != REJECT_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid secret key")
+    
+    result = await db.location_suggestions.update_one(
+        {"id": suggestion_id},
+        {"$set": {"status": "rejected", "reviewed_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Suggestion not found")
+    
+    return {"message": "Suggestion rejected", "suggestion_id": suggestion_id}
+
 # Include the router in the main app
 app.include_router(api_router)
 

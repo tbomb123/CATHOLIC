@@ -1578,6 +1578,170 @@
   }
 }
 
+/* ===== MASS TIMES VERIFICATION STYLES ===== */
+.mass-times-section .section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mass-times-section .section-title {
+  margin-bottom: 0;
+}
+
+.times-confidence-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.times-confidence-badge.confidence-high {
+  background: rgba(45, 90, 74, 0.15);
+  color: var(--finder-success);
+}
+
+.times-confidence-badge.confidence-medium {
+  background: rgba(184, 134, 11, 0.15);
+  color: var(--finder-gold);
+}
+
+.times-confidence-badge.confidence-low {
+  background: rgba(114, 47, 55, 0.15);
+  color: var(--finder-error);
+}
+
+.times-confidence-badge.confidence-unverified {
+  background: rgba(138, 138, 138, 0.15);
+  color: var(--finder-text-muted);
+}
+
+.times-verification-info {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--finder-bg);
+  border-radius: var(--finder-radius);
+  border-left: 3px solid var(--finder-border);
+}
+
+.last-confirmed-text,
+.unconfirmed-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--finder-text-secondary);
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.last-confirmed-text svg {
+  color: var(--finder-success);
+  flex-shrink: 0;
+}
+
+.unconfirmed-text svg {
+  color: var(--finder-text-muted);
+  flex-shrink: 0;
+}
+
+.confirm-count {
+  color: var(--finder-text-muted);
+  font-size: 0.8rem;
+  margin-left: 4px;
+}
+
+.times-verification-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.times-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--finder-radius);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--finder-transition);
+  border: none;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.times-action-btn.confirm-btn {
+  background: var(--finder-success);
+  color: white;
+}
+
+.times-action-btn.confirm-btn:hover {
+  background: #245043;
+}
+
+.times-action-btn.suggest-btn {
+  background: var(--finder-bg);
+  color: var(--finder-text);
+  border: 1px solid var(--finder-border);
+}
+
+.times-action-btn.suggest-btn:hover {
+  background: var(--finder-border);
+}
+
+/* Current times display in modal */
+.current-times-display {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--finder-bg);
+  border-radius: var(--finder-radius);
+  border-left: 3px solid var(--finder-accent);
+}
+
+.current-times-display label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--finder-text-muted);
+  margin-bottom: 6px;
+  display: block;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.current-times-display .times-text {
+  font-size: 0.95rem;
+  color: var(--finder-text);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Checkbox label styling */
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  user-select: none;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--finder-success);
+  cursor: pointer;
+}
+
+.checkbox-label span {
+  color: var(--finder-text);
+}
+
 /* Leaflet overrides */
 .leaflet-popup-content-wrapper {
   border-radius: 10px;
@@ -1591,4 +1755,21 @@
 
 .leaflet-popup-tip {
   box-shadow: none;
+}
+
+/* Responsive adjustments for times verification */
+@media (max-width: 768px) {
+  .times-verification-actions {
+    flex-direction: column;
+  }
+  
+  .times-action-btn {
+    justify-content: center;
+    padding: 12px;
+  }
+  
+  .mass-times-section .section-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

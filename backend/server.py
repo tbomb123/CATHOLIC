@@ -1877,7 +1877,216 @@ async def create_mass_location(location: MassLocationCreate):
     
     return mass_location_helper(location_dict)
 
-@api_router.post("/mass-locations/seed")
+
+# ===================================
+# MASS TIMES VERIFICATION SYSTEM
+# ===================================
+
+class MassTimesConfirmation(BaseModel):
+    location_id: str
+    confirmed_accurate: bool
+    user_notes: Optional[str] = None
+
+class MassTimesUpdate(BaseModel):
+    location_id: str
+    proposed_times: str
+    user_email: str
+    user_name: Optional[str] = None
+    notes: Optional[str] = None
+
+@api_router.post("/mass-locations/{location_id}/confirm-times")
+async def confirm_mass_times(location_id: str, confirmation: MassTimesConfirmation):
+    """
+    Allow users to confirm that Mass times are accurate.
+    Tracks confirmations for crowd-sourced verification.
+    """
+    from bson import ObjectId
+    
+    # Find the location
+    location = await db.mass_locations.find_one({
+        "$or": [
+            {"id": location_id},
+            {"location_id": location_id}
+        ]
+    })
+    
+    if not location:
+        raise HTTPException(status_code=404, detail="Location not found")
+    
+    # Update confirmation tracking
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Initialize times_verification if it doesn't exist
+    times_verification = location.get("times_verification", {
+        "confirmation_count": 0,
+        "last_confirmed": None,
+        "confidence_score": 0,
+        "update_requests": 0,
+        "history": []
+    })
+    
+    if confirmation.confirmed_accurate:
+        times_verification["confirmation_count"] = times_verification.get("confirmation_count", 0) + 1
+        times_verification["last_confirmed"] = now
+        
+        # Calculate confidence score (0-100)
+        # Based on: number of confirmations (max 50 pts) + recency (max 50 pts)
+        confirm_count = times_verification["confirmation_count"]
+        confirm_score = min(50, confirm_count * 10)  # Max 50 pts at 5+ confirmations
+        
+        # Recency score - full points if confirmed within last 30 days
+        recency_score = 50  # Just confirmed now
+        
+        times_verification["confidence_score"] = confirm_score + recency_score
+        
+        # Add to history
+        times_verification["history"] = times_verification.get("history", [])[-9:]  # Keep last 10
+        times_verification["history"].append({
+            "type": "confirmation",
+            "date": now,
+            "notes": confirmation.user_notes
+        })
+    else:
+        times_verification["update_requests"] = times_verification.get("update_requests", 0) + 1
+        
+        # Reduce confidence score when someone reports inaccuracy
+        times_verification["confidence_score"] = max(0, times_verification.get("confidence_score", 50) - 20)
+        
+        times_verification["history"] = times_verification.get("history", [])[-9:]
+        times_verification["history"].append({
+            "type": "dispute",
+            "date": now,
+            "notes": confirmation.user_notes
+        })
+    
+    # Update the location
+    await db.mass_locations.update_one(
+        {"_id": location["_id"]},
+        {"$set": {"times_verification": times_verification}}
+    )
+    
+    return {
+        "message": "Thank you for your feedback!",
+        "confirmation_count": times_verification["confirmation_count"],
+        "confidence_score": times_verification["confidence_score"],
+        "last_confirmed": times_verification["last_confirmed"]
+    }
+
+@api_router.post("/mass-locations/{location_id}/suggest-times")
+async def suggest_mass_times_update(location_id: str, update: MassTimesUpdate):
+    """
+    Allow users to suggest updated Mass times when they find them inaccurate.
+    Creates a pending suggestion for review.
+    """
+    # Find the location
+    location = await db.mass_locations.find_one({
+        "$or": [
+            {"id": location_id},
+            {"location_id": location_id}
+        ]
+    })
+    
+    if not location:
+        raise HTTPException(status_code=404, detail="Location not found")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Create a suggestion record
+    suggestion = {
+        "id": str(uuid.uuid4()),
+        "suggestion_type": "times_update",
+        "location_id": location_id,
+        "location_name": location.get("name", "Unknown"),
+        "location_city": location.get("city", ""),
+        "location_state": location.get("state", ""),
+        "current_times": location.get("mass_schedule", ""),
+        "proposed_times": update.proposed_times,
+        "user_email": update.user_email,
+        "user_name": update.user_name,
+        "notes": update.notes,
+        "status": "pending",
+        "created_at": now
+    }
+    
+    await db.suggestions.insert_one(suggestion)
+    
+    # Update the location's verification data
+    times_verification = location.get("times_verification", {
+        "confirmation_count": 0,
+        "last_confirmed": None,
+        "confidence_score": 50,
+        "update_requests": 0,
+        "history": []
+    })
+    
+    times_verification["update_requests"] = times_verification.get("update_requests", 0) + 1
+    times_verification["confidence_score"] = max(0, times_verification.get("confidence_score", 50) - 15)
+    
+    times_verification["history"] = times_verification.get("history", [])[-9:]
+    times_verification["history"].append({
+        "type": "times_update_request",
+        "date": now,
+        "proposed_times": update.proposed_times[:100]  # Truncate for history
+    })
+    
+    await db.mass_locations.update_one(
+        {"_id": location["_id"]},
+        {"$set": {"times_verification": times_verification}}
+    )
+    
+    logger.info(f"Mass times update suggestion submitted for {location.get('name', 'Unknown')}: {update.proposed_times[:50]}...")
+    
+    return {
+        "message": "Thank you! Your suggested times have been submitted for review.",
+        "suggestion_id": suggestion["id"],
+        "status": "pending"
+    }
+
+@api_router.get("/mass-locations/{location_id}/verification-status")
+async def get_verification_status(location_id: str):
+    """Get the verification status for a location's Mass times."""
+    location = await db.mass_locations.find_one({
+        "$or": [
+            {"id": location_id},
+            {"location_id": location_id}
+        ]
+    })
+    
+    if not location:
+        raise HTTPException(status_code=404, detail="Location not found")
+    
+    times_verification = location.get("times_verification", {
+        "confirmation_count": 0,
+        "last_confirmed": None,
+        "confidence_score": 0,
+        "update_requests": 0
+    })
+    
+    # Calculate confidence level text
+    score = times_verification.get("confidence_score", 0)
+    if score >= 80:
+        confidence_level = "High"
+    elif score >= 50:
+        confidence_level = "Medium"
+    elif score >= 20:
+        confidence_level = "Low"
+    else:
+        confidence_level = "Unverified"
+    
+    return {
+        "location_id": location_id,
+        "location_name": location.get("name", "Unknown"),
+        "mass_schedule": location.get("mass_schedule", ""),
+        "confirmation_count": times_verification.get("confirmation_count", 0),
+        "last_confirmed": times_verification.get("last_confirmed"),
+        "confidence_score": score,
+        "confidence_level": confidence_level,
+        "update_requests": times_verification.get("update_requests", 0),
+        "needs_verification": score < 50 or times_verification.get("update_requests", 0) > 2
+    }
+
+
+
 async def seed_mass_locations():
     """Seed database with sample Mass locations"""
     sample_locations = [

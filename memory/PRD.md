@@ -27,15 +27,39 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
 - Archives all saints for browsing
 - Social sharing buttons (Facebook, X/Twitter, Copy link)
 
-### 2. Mass Map ✅ COMPLETE
-- **413 total locations** across US and Canada
-- Interactive Leaflet map with OpenStreetMap tiles
-- **"Find Nearby" Geolocation Feature** - Uses browser GPS to find masses near user
+### 2. Reverent Catholic Mass Finder ✅ COMPLETE (Major Upgrade Feb 2026)
+- **Rebranded** from "Mass Map" to "Reverent Catholic Mass Finder"
+- **500+ total locations** across US and Canada (expanded data)
+- **Premium Hero Section** with headline, subtext, and prominent search
+- **"Find the Nearest Mass" Button** - Primary CTA with geolocation
+  - Auto-detect user location
+  - Radius selector (25, 50, 100, 250 miles)
+  - Sort by distance
+- **Affiliation Hierarchy & Map Legend** - Refined color scheme:
+  - Diocesan (Dark Blue), FSSP (Navy), ICKSP (Gold)
+  - Eastern Catholic (Maroon), Ordinariate (Forest Green), SSPX (Burgundy)
+- **Canonical Status Badge** for SSPX locations
+  - "Canonically Irregular — Valid Mass" badge with tooltip
+  - Tasteful, transparent presentation
+- **Mass Reliability Indicator** (High/Medium/Low)
+  - Parish/Priory → High
+  - Chapel → Medium  
+  - Mission → Low
+- **Multi-Sort Options**: Distance, Affiliation, Name, Reliability
+- **Collapsible Filter Panels** for clean UX
+- **Marker Clustering** for performance with large datasets
+- **"About the Mass Finder" Page** - Dedicated explanation page:
+  - Our Mission
+  - Inclusion Criteria (all 6 affiliations explained)
+  - Canonical Transparency (SSPX status explained)
+  - Independence statement
+  - Accuracy commitment
+  - Reliability ratings explained
+- **SEO Optimized**:
+  - Title: "Reverent Catholic Mass Finder | Latin Mass, Eastern Catholic, Ordinariate, SSPX"
+  - Description optimized for "Latin Mass near me" searches
 - **Favorites Feature** - Save preferred locations to localStorage
-- Filter by affiliation (SSPX, Diocesan, Eastern Catholic, Ordinariate, ICKSP, FSSP)
-- Filter by state/province
-- Search by city, state, or parish name
-- Location detail view with address, website link, directions
+- **Suggestion Pipeline** - "Suggest a Mass Location" with pending verification
 
 ### 3. Admin Management ✅ COMPLETE (January 21, 2026, verified June 3, 2025)
 - **JWT Authentication** - Secure admin login with token-based auth

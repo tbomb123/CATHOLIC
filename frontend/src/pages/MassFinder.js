@@ -37,7 +37,22 @@ const US_STATES = [
 ];
 
 // Reliability based on location type
-const getReliability = (locationType) => {
+// Reliability - uses backend's reliability field if available, otherwise calculates from type
+const getReliability = (location) => {
+  // If location has explicit reliability field, use it
+  if (location && location.reliability) {
+    const level = location.reliability;
+    const locType = (location.location_type || location.entity_type || '').toLowerCase();
+    let label = 'Regular';
+    if (locType.includes('parish') || locType.includes('priory')) label = 'Regular Parish';
+    else if (locType.includes('chapel')) label = 'Chapel';
+    else if (locType.includes('mission')) label = location.reliability_locked ? 'Established Mission' : 'Mission';
+    else if (locType.includes('church')) label = 'Church';
+    return { level, label };
+  }
+  
+  // Fallback: calculate from location type string
+  const locationType = typeof location === 'string' ? location : (location?.location_type || location?.entity_type || '');
   const type = (locationType || '').toLowerCase();
   if (type.includes('parish') || type.includes('priory') || type.includes('church')) {
     return { level: 'High', label: 'Regular Parish' };

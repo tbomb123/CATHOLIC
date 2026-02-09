@@ -1134,20 +1134,82 @@ const MassFinder = () => {
 
                   <div className="detail-content">
                     {/* Mass Times */}
-                    <div className="detail-section">
-                      <h4 className="section-title">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <circle cx="12" cy="12" r="10" />
-                          <path d="M12 6v6l4 2" />
-                        </svg>
-                        Mass Times
-                      </h4>
+                    <div className="detail-section mass-times-section">
+                      <div className="section-header-row">
+                        <h4 className="section-title">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 6v6l4 2" />
+                          </svg>
+                          Mass Times
+                        </h4>
+                        {/* Verification Status Badge */}
+                        {selectedLocation.times_verification && (
+                          <span className={`times-confidence-badge confidence-${selectedLocation.times_verification.confidence_level?.toLowerCase() || 'unverified'}`}>
+                            {selectedLocation.times_verification.confidence_level || 'Unverified'}
+                          </span>
+                        )}
+                      </div>
+                      
                       {selectedLocation.mass_schedule ? (
-                        <p className="mass-schedule">{selectedLocation.mass_schedule}</p>
+                        <>
+                          <p className="mass-schedule">{selectedLocation.mass_schedule}</p>
+                          
+                          {/* Verification Info */}
+                          <div className="times-verification-info" data-testid="times-verification-info">
+                            {selectedLocation.times_verification?.last_confirmed && (
+                              <p className="last-confirmed-text">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M9 12l2 2 4-4" />
+                                  <circle cx="12" cy="12" r="10" />
+                                </svg>
+                                Last confirmed: {formatLastConfirmed(selectedLocation.times_verification.last_confirmed)}
+                                {selectedLocation.times_verification.confirmation_count > 0 && (
+                                  <span className="confirm-count">
+                                    ({selectedLocation.times_verification.confirmation_count} confirmation{selectedLocation.times_verification.confirmation_count !== 1 ? 's' : ''})
+                                  </span>
+                                )}
+                              </p>
+                            )}
+                            {!selectedLocation.times_verification?.last_confirmed && (
+                              <p className="unconfirmed-text">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <circle cx="12" cy="12" r="10" />
+                                  <path d="M12 8v4M12 16h.01" />
+                                </svg>
+                                Times not yet confirmed by community
+                              </p>
+                            )}
+                          </div>
+                          
+                          {/* Verification Actions */}
+                          <div className="times-verification-actions" data-testid="times-verification-actions">
+                            <button 
+                              className="times-action-btn confirm-btn"
+                              onClick={() => openTimesModal('confirm', selectedLocation)}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M9 12l2 2 4-4" />
+                                <circle cx="12" cy="12" r="10" />
+                              </svg>
+                              Confirm These Times
+                            </button>
+                            <button 
+                              className="times-action-btn suggest-btn"
+                              onClick={() => openTimesModal('suggest', selectedLocation)}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                              Suggest Correction
+                            </button>
+                          </div>
+                        </>
                       ) : (
                         <div className="mass-unknown">
                           <p>Schedule not available</p>
-                          <button className="submit-times-btn" onClick={() => openSuggestionModal('edit', selectedLocation)}>
+                          <button className="submit-times-btn" onClick={() => openTimesModal('suggest', selectedLocation)}>
                             Know the times? Submit them →
                           </button>
                         </div>

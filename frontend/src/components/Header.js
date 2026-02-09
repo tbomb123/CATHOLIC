@@ -27,7 +27,7 @@ const Header = () => {
     { path: '/prayers/devotions', label: 'Prayers' },
     { path: '/teachings', label: 'Teachings' },
     { path: '/daily-saint', label: 'Saint of the Day' },
-    { path: '/mass-map', label: 'Mass Map' },
+    { path: '/mass-map', label: 'Mass Finder' },
     // { path: '/store', label: 'Store' }, // Hidden for now
     { path: '/about', label: 'About' },
   ];

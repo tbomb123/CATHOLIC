@@ -1924,13 +1924,23 @@ async def confirm_mass_times(location_id: str, confirmation: MassTimesConfirmati
     """
     from bson import ObjectId
     
-    # Find the location
-    location = await db.mass_locations.find_one({
-        "$or": [
-            {"id": location_id},
-            {"location_id": location_id}
-        ]
-    })
+    # Find the location - try multiple ID formats
+    location = None
+    
+    # First try as ObjectId
+    try:
+        location = await db.mass_locations.find_one({"_id": ObjectId(location_id)})
+    except:
+        pass
+    
+    # If not found, try other fields
+    if not location:
+        location = await db.mass_locations.find_one({
+            "$or": [
+                {"id": location_id},
+                {"location_id": location_id}
+            ]
+        })
     
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")

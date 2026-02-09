@@ -87,8 +87,9 @@ const AboutMassFinder = () => {
                 <div className="criteria-badge eastern">Eastern Catholic</div>
                 <h4>Eastern Catholic Churches</h4>
                 <p>
-                  All 23 Eastern Catholic Churches in communion with Rome, including Byzantine, 
-                  Maronite, Melkite, Ukrainian, Chaldean, and other Eastern rites.
+                  All 23 Eastern Catholic Churches in full communion with Rome, including Byzantine Catholic 
+                  (Ruthenian, Romanian, Ukrainian), Maronite, Melkite, Chaldean, Syro-Malabar, Armenian, and 
+                  other Eastern rites. These churches celebrate the Divine Liturgy according to their ancient traditions.
                 </p>
               </div>
               

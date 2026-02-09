@@ -3229,6 +3229,112 @@ async def admin_delete_suggestion(suggestion_id: str, admin: dict = Depends(get_
     
     return {"message": "Suggestion deleted"}
 
+# ============================================
+# DATABASE SEED ENDPOINT (One-time use)
+# ============================================
+import json
+from pathlib import Path
+
+@api_router.post("/seed-database")
+async def seed_database(secret: str = ""):
+    """
+    One-time endpoint to seed the production database with location data.
+    Requires a secret key to prevent accidental calls.
+    """
+    SEED_SECRET = "catholic-seed-2026"
+    
+    if secret != SEED_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid seed secret")
+    
+    # Load seed data
+    seed_file = Path(__file__).parent / "seed_data.json"
+    if not seed_file.exists():
+        raise HTTPException(status_code=404, detail="Seed data file not found")
+    
+    with open(seed_file, 'r') as f:
+        locations = json.load(f)
+    
+    # Check current count
+    current_count = await db.mass_locations.count_documents({})
+    
+    if current_count > 100:
+        # Database already has data - do incremental sync
+        inserted = 0
+        updated = 0
+        
+        for loc in locations:
+            # Check if exists by name and city
+            existing = await db.mass_locations.find_one({
+                "name": loc.get("name"),
+                "city": loc.get("city"),
+                "state": loc.get("state")
+            })
+            
+            if existing:
+                # Update
+                await db.mass_locations.update_one(
+                    {"_id": existing["_id"]},
+                    {"$set": loc}
+                )
+                updated += 1
+            else:
+                # Insert
+                await db.mass_locations.insert_one(loc)
+                inserted += 1
+        
+        return {
+            "message": "Database synced",
+            "inserted": inserted,
+            "updated": updated,
+            "total": len(locations)
+        }
+    else:
+        # Fresh seed - clear and insert all
+        await db.mass_locations.delete_many({})
+        
+        if locations:
+            await db.mass_locations.insert_many(locations)
+        
+        # Rebuild indexes
+        try:
+            await db.mass_locations.drop_index("search_text")
+        except:
+            pass
+        
+        await db.mass_locations.create_index([
+            ("name", "text"),
+            ("city", "text"),
+            ("state", "text"),
+            ("street", "text"),
+            ("tags", "text"),
+            ("particular_church", "text")
+        ], name="search_text")
+        
+        await db.mass_locations.create_index([("location", "2dsphere")])
+        
+        return {
+            "message": "Database seeded successfully",
+            "locations_added": len(locations)
+        }
+
+@api_router.get("/database-status")
+async def get_database_status():
+    """Check the current database status"""
+    total = await db.mass_locations.count_documents({})
+    
+    # Count by affiliation
+    affiliations = {}
+    pipeline = [
+        {"$group": {"_id": "$affiliation", "count": {"$sum": 1}}}
+    ]
+    async for doc in db.mass_locations.aggregate(pipeline):
+        affiliations[doc["_id"] or "Unknown"] = doc["count"]
+    
+    return {
+        "total_locations": total,
+        "by_affiliation": affiliations
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 

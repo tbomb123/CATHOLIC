@@ -274,13 +274,20 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
 - [x] **Admin Bulk Upload for Mass Times (CSV import)** (January 21, 2026)
 - [x] **Prayer Library rebuilt with YouTube channel integration** (January 21, 2026)
 - [x] **Fulton Sheen featured banner with floating text design** (January 21, 2026)
+- [x] **Mass Times Verification System (crowd-sourced)** (February 9, 2026)
+  - `POST /api/mass-locations/{id}/confirm-times` - Confirm times are accurate
+  - `POST /api/mass-locations/{id}/suggest-times` - Suggest updated times
+  - `GET /api/mass-locations/{id}/verification-status` - Get verification status
+  - Confidence badges (High/Medium/Low/Unverified)
+  - "Confirm These Times" and "Suggest Correction" buttons in detail view
 
 ## Future Tasks (Backlog)
-1. **P2**: Mass times data integration (API or manual entry)
-2. **P2**: Configure Resend API for email notifications (requires API key)
+1. **P2**: Configure Resend API for email notifications (requires API key)
+2. **P2**: Add "favorites" feature for parishes synced to user accounts
 3. **P3**: User authentication for cloud-synced favorites
 4. **P3**: Email notifications for daily saints
 5. **P3**: Server-side rendering (SSR) for full SEO meta tag support
+6. **P3**: Delete obsolete MassMap.js and MassMap.css files
 
 ## 3rd Party Integrations
 - **YouTube Data API v3**: Daily Saints feature
@@ -297,6 +304,7 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
 - `/app/test_reports/iteration_2.json` - Mass Map testing
 - `/app/test_reports/iteration_3.json` - Web scraping feature
 - `/app/test_reports/iteration_4.json` - Admin & Suggestions testing (96% backend, 100% frontend)
+- `/app/test_reports/iteration_5.json` - Mass Times Verification testing (100% backend, 100% frontend)
 
 ## File Structure
 ```

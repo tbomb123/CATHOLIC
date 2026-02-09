@@ -565,6 +565,25 @@ def mass_location_helper(loc) -> dict:
     else:
         times_confidence = "Unverified"
     
+    # Determine reliability level - respect locked reliability or calculate from type
+    reliability_locked = loc.get("reliability_locked", False)
+    if reliability_locked and loc.get("reliability"):
+        reliability_level = loc.get("reliability")
+    else:
+        # Calculate from location type
+        loc_type = (loc.get("location_type", loc.get("entity_type", "")) or "").lower()
+        if 'parish' in loc_type or 'priory' in loc_type or 'church' in loc_type:
+            reliability_level = 'High'
+        elif 'chapel' in loc_type:
+            reliability_level = 'Medium'
+        elif 'mission' in loc_type:
+            reliability_level = 'Low'
+        else:
+            reliability_level = 'Medium'
+        # Override: If reliability is explicitly set and locked, use it
+        if loc.get("reliability"):
+            reliability_level = loc.get("reliability")
+    
     return {
         "id": str(loc.get("_id", loc.get("id", ""))),
         "location_id": loc.get("location_id", str(loc.get("_id", ""))),
@@ -590,6 +609,16 @@ def mass_location_helper(loc) -> dict:
         "notes": loc.get("notes"),
         "verification_status": loc.get("verification_status", "Verified"),
         "distance_miles": loc.get("distance_miles"),
+        # Reliability fields
+        "reliability": reliability_level,
+        "reliability_locked": reliability_locked,
+        # Visibility flags
+        "status": loc.get("status", "ACTIVE"),
+        "visibility": loc.get("visibility", "PUBLIC"),
+        "verified": loc.get("verified", True),
+        "searchable": loc.get("searchable", True),
+        # Tags
+        "tags": loc.get("tags", []),
         # Times verification data
         "times_verification": {
             "confirmation_count": times_verification.get("confirmation_count", 0),

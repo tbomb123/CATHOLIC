@@ -3232,11 +3232,23 @@ async def admin_delete_suggestion(suggestion_id: str, admin: dict = Depends(get_
 # Include the router in the main app
 app.include_router(api_router)
 
-# Add CORS middleware
+# Add CORS middleware - explicitly allow production and preview domains
+ALLOWED_ORIGINS = [
+    "https://catholicvoicesandprayers.com",
+    "https://www.catholicvoicesandprayers.com",
+    "http://catholicvoicesandprayers.com",
+    "http://www.catholicvoicesandprayers.com",
+    "https://reverent-mass-finder.preview.emergentagent.com",
+    "https://faith-finder-16.emergent.host",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )

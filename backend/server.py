@@ -1820,26 +1820,72 @@ async def search_mass_locations(
     if rite:
         query["rite"] = rite
     
+    # Eastern Catholic search term synonyms
+    eastern_search_terms = {
+        'byzantine': {'affiliation': 'Eastern Catholic', 'rite': 'Byzantine'},
+        'eastern catholic': {'affiliation': 'Eastern Catholic'},
+        'divine liturgy': {'affiliation': 'Eastern Catholic'},
+        'ruthenian': {'affiliation': 'Eastern Catholic', 'particular_church': 'Ruthenian'},
+        'romanian': {'affiliation': 'Eastern Catholic', 'particular_church': 'Romanian'},
+        'ukrainian': {'affiliation': 'Eastern Catholic', 'particular_church': 'Ukrainian'},
+        'melkite': {'affiliation': 'Eastern Catholic', 'particular_church': 'Melkite'},
+        'maronite': {'affiliation': 'Eastern Catholic', 'particular_church': 'Maronite'},
+        'chaldean': {'affiliation': 'Eastern Catholic', 'particular_church': 'Chaldean'},
+        'syro-malabar': {'affiliation': 'Eastern Catholic', 'particular_church': 'Syro-Malabar'},
+        'armenian catholic': {'affiliation': 'Eastern Catholic', 'particular_church': 'Armenian'},
+    }
+    
     if q:
-        # Use text search for better results (searches name, city, state, tags)
-        text_query = {"$text": {"$search": q}, "exclude_flag": {"$ne": True}}
-        if affiliation:
-            text_query["affiliation"] = affiliation
-        if rite:
-            text_query["rite"] = rite
+        q_lower = q.lower()
         
-        # Try text search first
-        locations = await db.mass_locations.find(text_query).to_list(500)
+        # Check for Eastern Catholic synonym searches
+        eastern_filter = None
+        for term, filters in eastern_search_terms.items():
+            if term in q_lower:
+                eastern_filter = filters
+                # Remove the term from search to allow location-based filtering
+                q = q_lower.replace(term, '').strip()
+                break
         
-        # If no text results, fall back to regex search
-        if not locations:
-            query["$or"] = [
-                {"city": {"$regex": q, "$options": "i"}},
-                {"state": {"$regex": q, "$options": "i"}},
-                {"zip_code": {"$regex": q, "$options": "i"}},
-                {"name": {"$regex": q, "$options": "i"}}
-            ]
-            locations = await db.mass_locations.find(query).to_list(500)
+        if eastern_filter:
+            # Apply Eastern filter
+            for key, value in eastern_filter.items():
+                query[key] = value
+            
+            if q:  # If there's remaining search text (like a city)
+                text_query = {"$text": {"$search": q}, "exclude_flag": {"$ne": True}}
+                text_query.update(eastern_filter)
+                locations = await db.mass_locations.find(text_query).to_list(500)
+                if not locations:
+                    query["$or"] = [
+                        {"city": {"$regex": q, "$options": "i"}},
+                        {"state": {"$regex": q, "$options": "i"}},
+                        {"zip_code": {"$regex": q, "$options": "i"}},
+                        {"name": {"$regex": q, "$options": "i"}}
+                    ]
+                    locations = await db.mass_locations.find(query).to_list(500)
+            else:
+                # Just return all Eastern Catholic locations
+                locations = await db.mass_locations.find(query).to_list(500)
+        else:
+            # Regular search - Use text search for better results
+            text_query = {"$text": {"$search": q}, "exclude_flag": {"$ne": True}}
+            if affiliation:
+                text_query["affiliation"] = affiliation
+            if rite:
+                text_query["rite"] = rite
+            
+            locations = await db.mass_locations.find(text_query).to_list(500)
+            
+            # If no text results, fall back to regex search
+            if not locations:
+                query["$or"] = [
+                    {"city": {"$regex": q, "$options": "i"}},
+                    {"state": {"$regex": q, "$options": "i"}},
+                    {"zip_code": {"$regex": q, "$options": "i"}},
+                    {"name": {"$regex": q, "$options": "i"}}
+                ]
+                locations = await db.mass_locations.find(query).to_list(500)
     else:
         locations = await db.mass_locations.find(query).to_list(500)
     

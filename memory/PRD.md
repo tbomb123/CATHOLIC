@@ -286,6 +286,15 @@ Build a desktop-first, SEO-driven, reverent Catholic website called "Catholic Vo
   - Implemented `reliability_locked` flag to prevent auto-downgrade
   - Updated text search index for name, city, state, tags
   - Geo proximity search verified for both locations
+- [x] **Eastern Catholic Byzantine Infrastructure** (February 9, 2026)
+  - Created distinct Eastern Catholic affiliation structure with `particular_church` field
+  - Added 17 Ruthenian Byzantine Catholic parishes (Pittsburgh Archeparchy, Parma Eparchy)
+  - Added 12 Romanian Byzantine Catholic parishes (Canton Eparchy)
+  - Total Eastern Catholic: 126 parishes (including Ukrainian, Melkite, Maronite, Chaldean)
+  - Added `liturgy_type` field for "Divine Liturgy (Byzantine Rite)"
+  - Updated search synonyms for Eastern Catholic terms
+  - Updated About page with Latin + Eastern statement
+  - Schema future-proofed for additional Particular Churches
 
 ## Future Tasks (Backlog)
 1. **P2**: Configure Resend API for email notifications (requires API key)

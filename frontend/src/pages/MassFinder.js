@@ -529,6 +529,125 @@ const MassFinder = () => {
     setReportError('');
   };
 
+  // Mass Times Verification handlers
+  const openTimesModal = (mode, location) => {
+    setTimesModalMode(mode);
+    setTimesSuccess(false);
+    setTimesError('');
+    setTimesForm({
+      confirmed_accurate: mode === 'confirm',
+      user_notes: '',
+      proposed_times: location?.mass_schedule || '',
+      user_email: '',
+      user_name: ''
+    });
+    setShowTimesModal(true);
+  };
+
+  const closeTimesModal = () => {
+    setShowTimesModal(false);
+    setTimesSuccess(false);
+    setTimesError('');
+  };
+
+  const handleTimesFormChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setTimesForm(prev => ({ 
+      ...prev, 
+      [name]: type === 'checkbox' ? checked : value 
+    }));
+  };
+
+  const submitTimesConfirmation = async (e) => {
+    e.preventDefault();
+    if (!selectedLocation) return;
+    
+    setTimesSubmitting(true);
+    setTimesError('');
+
+    try {
+      const response = await fetch(`${API}/mass-locations/${selectedLocation.id}/confirm-times`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          location_id: selectedLocation.id,
+          confirmed_accurate: timesForm.confirmed_accurate,
+          user_notes: timesForm.user_notes
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setTimesSuccess(true);
+        // Update the selected location's verification data locally
+        setSelectedLocation(prev => ({
+          ...prev,
+          times_verification: {
+            ...prev.times_verification,
+            confirmation_count: data.confirmation_count,
+            confidence_score: data.confidence_score,
+            last_confirmed: data.last_confirmed
+          }
+        }));
+      } else {
+        const data = await response.json();
+        setTimesError(data.detail || 'Failed to submit confirmation');
+      }
+    } catch (error) {
+      setTimesError('An error occurred. Please try again.');
+    } finally {
+      setTimesSubmitting(false);
+    }
+  };
+
+  const submitTimesSuggestion = async (e) => {
+    e.preventDefault();
+    if (!selectedLocation) return;
+    
+    setTimesSubmitting(true);
+    setTimesError('');
+
+    try {
+      const response = await fetch(`${API}/mass-locations/${selectedLocation.id}/suggest-times`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          location_id: selectedLocation.id,
+          proposed_times: timesForm.proposed_times,
+          user_email: timesForm.user_email,
+          user_name: timesForm.user_name,
+          notes: timesForm.user_notes
+        })
+      });
+
+      if (response.ok) {
+        setTimesSuccess(true);
+      } else {
+        const data = await response.json();
+        setTimesError(data.detail || 'Failed to submit suggestion');
+      }
+    } catch (error) {
+      setTimesError('An error occurred. Please try again.');
+    } finally {
+      setTimesSubmitting(false);
+    }
+  };
+
+  // Helper function to format "last confirmed" date
+  const formatLastConfirmed = (dateStr) => {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? 's' : ''} ago`;
+    if (diffDays < 365) return `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+    return 'Over a year ago';
+  };
+
   // Filter and sort locations
   const displayedLocations = useMemo(() => {
     // First filter out locations without valid coordinates

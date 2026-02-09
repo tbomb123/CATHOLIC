@@ -9,7 +9,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://catholic-voices-5.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://reverent-mass-finder.preview.emergentagent.com')
 
 # Admin credentials
 ADMIN_USERNAME = "admin"

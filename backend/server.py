@@ -1796,14 +1796,28 @@ async def search_mass_locations(
         query["rite"] = rite
     
     if q:
-        query["$or"] = [
-            {"city": {"$regex": q, "$options": "i"}},
-            {"state": {"$regex": q, "$options": "i"}},
-            {"zip_code": {"$regex": q, "$options": "i"}},
-            {"name": {"$regex": q, "$options": "i"}}
-        ]
+        # Use text search for better results (searches name, city, state, tags)
+        text_query = {"$text": {"$search": q}, "exclude_flag": {"$ne": True}}
+        if affiliation:
+            text_query["affiliation"] = affiliation
+        if rite:
+            text_query["rite"] = rite
+        
+        # Try text search first
+        locations = await db.mass_locations.find(text_query).to_list(500)
+        
+        # If no text results, fall back to regex search
+        if not locations:
+            query["$or"] = [
+                {"city": {"$regex": q, "$options": "i"}},
+                {"state": {"$regex": q, "$options": "i"}},
+                {"zip_code": {"$regex": q, "$options": "i"}},
+                {"name": {"$regex": q, "$options": "i"}}
+            ]
+            locations = await db.mass_locations.find(query).to_list(500)
+    else:
+        locations = await db.mass_locations.find(query).to_list(500)
     
-    locations = await db.mass_locations.find(query).to_list(500)
     result = [mass_location_helper(loc) for loc in locations]
     
     # Filter by distance if coordinates provided
